@@ -1,0 +1,17 @@
+[
+  {
+    "Name": "Api + WASM (https)",
+    "Projects": [
+      {
+        "Path": "src\\WCG.Clinic.Booking.Api\\WCG.Clinic.Booking.Api.csproj",
+        "Action": "Start",
+        "DebugTarget": "https"
+      },
+      {
+        "Path": "src\\WCG.Clinic.Booking\\WCG.Clinic.Booking.csproj",
+        "Action": "Start",
+        "DebugTarget": "https"
+      }
+    ]
+  }
+]
