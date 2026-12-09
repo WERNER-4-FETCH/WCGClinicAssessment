@@ -15,6 +15,7 @@
 //  0003     2026-12-09   Werner Daniels      Added role-based patient/admin navigation links.
 //  0004     2026-12-09   Werner Daniels      Rebranded app bar to WCG Clinic Booking.
 //  0005     2026-12-09   Werner Daniels      Added WCG logo to the app bar.
+//  0006     2026-12-09   Werner Daniels      Phone-only overflow menu; desktop app bar unchanged.
 //*************************************************************************************************
 *@
 
@@ -33,24 +34,44 @@
 <MudLayout>
     <MudAppBar Elevation="1" Color="Color.Primary">
         <img src="images/logo.svg" alt="WCG" class="mr-3" style="height: 32px; width: auto;" />
-        <MudText Typo="Typo.h6">WCG Clinic Booking</MudText>
+        <MudHidden Breakpoint="Breakpoint.Xs">
+            <MudText Typo="Typo.h6">WCG Clinic Booking</MudText>
+        </MudHidden>
         <MudSpacer />
         <AuthorizeView>
             <Authorized>
-                <AuthorizeView Roles="@AppRoles.Patient" Context="patientAuth">
-                    <MudButton Variant="Variant.Text" Color="Color.Inherit" Href="/" Class="mr-2">
-                        Book
+                <MudHidden Breakpoint="Breakpoint.Xs">
+                    <AuthorizeView Roles="@AppRoles.Patient" Context="patientAuth">
+                        <MudButton Variant="Variant.Text" Color="Color.Inherit" Href="/" Class="mr-2">
+                            Book
+                        </MudButton>
+                    </AuthorizeView>
+                    <AuthorizeView Roles="@AppRoles.Admin" Context="adminAuth">
+                        <MudButton Variant="Variant.Text" Color="Color.Inherit" Href="/admin/bookings" Class="mr-2">
+                            Admin bookings
+                        </MudButton>
+                    </AuthorizeView>
+                    <MudText Class="mr-4">@context.User.Identity?.Name</MudText>
+                    <MudButton Variant="Variant.Outlined" Color="Color.Inherit" OnClick="SignOutAsync">
+                        Sign out
                     </MudButton>
-                </AuthorizeView>
-                <AuthorizeView Roles="@AppRoles.Admin" Context="adminAuth">
-                    <MudButton Variant="Variant.Text" Color="Color.Inherit" Href="/admin/bookings" Class="mr-2">
-                        Admin bookings
-                    </MudButton>
-                </AuthorizeView>
-                <MudText Class="mr-4">@context.User.Identity?.Name</MudText>
-                <MudButton Variant="Variant.Outlined" Color="Color.Inherit" OnClick="SignOutAsync">
-                    Sign out
-                </MudButton>
+                </MudHidden>
+                <MudHidden Breakpoint="Breakpoint.SmAndUp">
+                    <MudMenu Icon="@Icons.Material.Filled.MoreVert"
+                             Color="Color.Inherit"
+                             AriaLabel="Account menu"
+                             AnchorOrigin="Origin.BottomRight"
+                             TransformOrigin="Origin.TopRight">
+                        <AuthorizeView Roles="@AppRoles.Patient" Context="patientMenu">
+                            <MudMenuItem Href="/">Book</MudMenuItem>
+                        </AuthorizeView>
+                        <AuthorizeView Roles="@AppRoles.Admin" Context="adminMenu">
+                            <MudMenuItem Href="/admin/bookings">Admin bookings</MudMenuItem>
+                        </AuthorizeView>
+                        <MudMenuItem Disabled="true">@context.User.Identity?.Name</MudMenuItem>
+                        <MudMenuItem OnClick="SignOutAsync">Sign out</MudMenuItem>
+                    </MudMenu>
+                </MudHidden>
             </Authorized>
         </AuthorizeView>
     </MudAppBar>

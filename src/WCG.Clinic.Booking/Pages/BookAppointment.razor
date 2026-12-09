@@ -12,6 +12,7 @@
 //  ----------------------------------------------------------------------------------------------
 //  0001     2026-12-09   Werner Daniels      Created this page. Added this comments section and standardized page layout.
 //  0002     2026-12-09   Werner Daniels      Default/min date skips today when no later offered slots remain.
+//  0003     2026-12-09   Werner Daniels      Added reusable booking confirmation Ok/Cancel dialog.
 //*************************************************************************************************
 *@
 
@@ -23,6 +24,7 @@
 @inject ClinicBookingApiClient ApiClient
 @inject ClientErrorReporter ErrorReporter
 @inject ISnackbar Snackbar
+@inject IDialogService DialogService
 
 @* Markup *@
 <PageTitle>Book appointment</PageTitle>
@@ -238,12 +240,33 @@ else
     }
 
     /// <summary>
-    /// Submits the selected appointment details and displays the result.
+    /// Opens the booking confirmation dialog, then submits the booking when Ok is chosen.
     /// </summary>
     /// <returns>A task representing the asynchronous booking operation.</returns>
     private async Task BookAsync()
     {
         if (!CanBook || _selectedClinicId is null || _selectedDate is null || _selectedStartTime is null)
+        {
+            return;
+        }
+
+        ClinicSummary? clinic = _clinics.FirstOrDefault(item => item.Id == _selectedClinicId.Value);
+        string clinicName = clinic?.Name ?? "the selected clinic";
+        string dayText = _selectedDate.Value.ToString("dddd, dd MMMM yyyy");
+        string timeslotText = _selectedStartTime.Value.ToString("HH:mm");
+
+        DialogParameters<ConfirmDialog> parameters = new()
+        {
+            { dialog => dialog.Title, "Booking Confirmation" },
+            {
+                dialog => dialog.Message,
+                $"Confirm the booking for {timeslotText} on {dayText} at {clinicName}"
+            }
+        };
+
+        IDialogReference dialog = await DialogService.ShowAsync<ConfirmDialog>(parameters);
+        DialogResult? dialogResult = await dialog.Result;
+        if (dialogResult is null || dialogResult.Canceled)
         {
             return;
         }

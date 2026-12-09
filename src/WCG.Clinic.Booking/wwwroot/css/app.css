@@ -2,6 +2,18 @@ html, body {
     font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
 }
 
+/* Phone only. Desktop keeps stock pa-6 / max-width: 420px login card. */
+@media (max-width: 420px) {
+    .login-paper {
+        margin-left: -1rem;
+        margin-right: -1rem;
+        width: calc(100% + 2rem);
+        max-width: none;
+        padding-left: 8px !important;
+        padding-right: 8px !important;
+    }
+}
+
 h1:focus {
     outline: none;
 }
