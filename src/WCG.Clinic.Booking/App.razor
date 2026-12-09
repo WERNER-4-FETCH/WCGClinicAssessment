@@ -1,0 +1,91 @@
+﻿@*
+//*************************************************************************************************
+//
+//  Notes: Root application component for routing and authorization.
+//
+//  Created by:     Werner Daniels
+//  Created date:   2026-12-09
+//
+//  Change Information
+//  ----------------------------------------------------------------------------------------------
+//  Number   Date         Changed By          Change
+//  ----------------------------------------------------------------------------------------------
+//  0001     2026-12-09   Werner Daniels      Created this page. Added this comments section and standardized page layout.
+//*************************************************************************************************
+*@
+
+@* Directives *@
+
+@* Markup *@
+<CascadingAuthenticationState>
+    <Router AppAssembly="@typeof(App).Assembly">
+        <Found Context="routeData">
+            <AuthorizeRouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)">
+                <NotAuthorized>
+                    @if (context.User.Identity?.IsAuthenticated != true)
+                    {
+                        <RedirectToLogin />
+                    }
+                    else
+                    {
+                        <MudAlert Severity="Severity.Error">You are not authorized to view this page.</MudAlert>
+                    }
+                </NotAuthorized>
+            </AuthorizeRouteView>
+            <FocusOnNavigate RouteData="@routeData" Selector="h1" />
+        </Found>
+        <NotFound>
+            <PageTitle>Not found</PageTitle>
+            <LayoutView Layout="@typeof(MainLayout)">
+                <MudText Typo="Typo.h5">Sorry, there is nothing at this address.</MudText>
+            </LayoutView>
+        </NotFound>
+    </Router>
+</CascadingAuthenticationState>
+
+@code {
+    /********************************************************************************************************
+    /* Private fields
+    /********************************************************************************************************/
+    #region Private fields
+
+
+
+    #endregion
+
+    /********************************************************************************************************
+    /* Public properties
+    /********************************************************************************************************/
+    #region Public properties
+
+
+
+    #endregion
+
+    /********************************************************************************************************
+    /* Lifecycle methods
+    /********************************************************************************************************/
+    #region Lifecycle methods
+
+
+
+    #endregion
+
+    /********************************************************************************************************
+    /* Public methods
+    /********************************************************************************************************/
+    #region Public methods
+
+
+
+    #endregion
+
+    /********************************************************************************************************
+    /* Private methods
+    /********************************************************************************************************/
+    #region Private methods
+
+
+
+    #endregion
+}

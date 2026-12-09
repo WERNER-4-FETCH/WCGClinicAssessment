@@ -1,0 +1,224 @@
+@*
+//*************************************************************************************************
+//
+//  Notes: Sign-in page for the clinic booking client.
+//
+//  Created by:     Werner Daniels
+//  Created date:   2026-12-09
+//
+//  Change Information
+//  ----------------------------------------------------------------------------------------------
+//  Number   Date         Changed By          Change
+//  ----------------------------------------------------------------------------------------------
+//  0001     2026-12-09   Werner Daniels      Created this page. Added this comments section and standardized page layout.
+//  0002     2026-12-09   Werner Daniels      Added Google reCAPTCHA v2 on the login entry page.
+//  0003     2026-12-09   Werner Daniels      Rebranded login copy and demo accounts to WCG.
+//  0004     2026-12-09   Werner Daniels      Spaced demo credentials on separate lines under sign-in.
+//*************************************************************************************************
+*@
+
+@* Directives *@
+@page "/login"
+@attribute [AllowAnonymous]
+@using WCG.Clinic.Booking.Core.Auth
+@inject ClinicBookingApiClient ApiClient
+@inject ClientErrorReporter ErrorReporter
+@inject JwtAuthenticationStateProvider AuthStateProvider
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+@inject IJSRuntime JsRuntime
+
+@* Markup *@
+<PageTitle>Sign in</PageTitle>
+
+<MudPaper Class="pa-6 mx-auto" Style="max-width: 420px;" Elevation="2">
+    <MudText Typo="Typo.h5" Class="mb-2">WCG Clinic Booking</MudText>
+    <MudText Typo="Typo.body2" Class="mb-4 mud-text-secondary">
+        Sign in to book a WCG clinic appointment.
+    </MudText>
+
+    <MudTextField @bind-Value="_email"
+                  Label="Email"
+                  Variant="Variant.Outlined"
+                  Immediate="true"
+                  Class="mb-3" />
+
+    <MudTextField @bind-Value="_password"
+                  Label="Password"
+                  Variant="Variant.Outlined"
+                  InputType="InputType.Password"
+                  Immediate="true"
+                  Class="mb-4" />
+
+    @* // ReCaptcha V2 implemented for the assessment as a visual representation of good practices for bots.
+       // In production the silent V3 instance would be implemented so that the user has less clicks.*@
+    <div id="login-recaptcha" class="mb-4"></div>
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-3">@_errorMessage</MudAlert>
+    }
+
+    <MudButton Variant="Variant.Filled"
+               Color="Color.Primary"
+               FullWidth="true"
+               Disabled="_isBusy || !_recaptchaReady"
+               OnClick="SignInAsync">
+        @(_isBusy ? "Signing in..." : "Sign in")
+    </MudButton>
+
+    <MudStack Spacing="1" Class="mt-4">
+        <MudText Typo="Typo.caption" Class="mud-text-secondary">
+            Patient: patient@wcg.demo / Booking123!
+        </MudText>
+        <MudText Typo="Typo.caption" Class="mud-text-secondary">
+            Admin: admin@wcg.demo / Admin123!
+        </MudText>
+    </MudStack>
+</MudPaper>
+
+@code {
+    /********************************************************************************************************
+    /* Private fields
+    /********************************************************************************************************/
+    #region Private fields
+
+    private string _email = "patient@wcg.demo";
+    private string _password = "Booking123!";
+    private string? _errorMessage;
+    private bool _isBusy;
+    private bool _recaptchaReady;
+    private int _recaptchaWidgetId = -1;
+
+    #endregion
+
+    /********************************************************************************************************
+    /* Public properties
+    /********************************************************************************************************/
+    #region Public properties
+
+
+
+    #endregion
+
+    /********************************************************************************************************
+    /* Lifecycle methods
+    /********************************************************************************************************/
+    #region Lifecycle methods
+
+    /// <summary>
+    /// Initializes and renders reCAPTCHA after the login page first appears.
+    /// </summary>
+    /// <param name="firstRender">Indicates whether this is the component's first render.</param>
+    /// <returns>A task representing the asynchronous render operation.</returns>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _recaptchaWidgetId >= 0)
+        {
+            return;
+        }
+
+        try
+        {
+            await JsRuntime.InvokeVoidAsync("clinicRecaptcha.ready");
+            string siteKey = await ApiClient.GetRecaptchaSiteKeyAsync();
+            _recaptchaWidgetId = await JsRuntime.InvokeAsync<int>("clinicRecaptcha.render", "login-recaptcha", siteKey);
+            _recaptchaReady = true;
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await ErrorReporter.ReportAsync("Login.OnAfterRenderAsync", ex);
+            _errorMessage = UserFacingMessages.UnexpectedError;
+            StateHasChanged();
+        }
+    }
+
+    #endregion
+
+    /********************************************************************************************************
+    /* Public methods
+    /********************************************************************************************************/
+    #region Public methods
+
+    /// <summary>
+    /// Validates reCAPTCHA, signs in the user, and routes by role.
+    /// </summary>
+    /// <returns>A task representing the asynchronous sign-in operation.</returns>
+    private async Task SignInAsync()
+    {
+        _errorMessage = null;
+        _isBusy = true;
+
+        try
+        {
+            string recaptchaToken = await JsRuntime.InvokeAsync<string>("clinicRecaptcha.getResponse", _recaptchaWidgetId);
+            if (string.IsNullOrWhiteSpace(recaptchaToken))
+            {
+                _errorMessage = UserFacingMessages.RecaptchaRequired;
+                Snackbar.Add(_errorMessage, Severity.Error);
+                return;
+            }
+
+            AuthSession session = await ApiClient.LoginAsync(_email, _password, recaptchaToken);
+            await AuthStateProvider.SignInAsync(session);
+            Navigation.NavigateTo(
+                string.Equals(session.Role, AppRoles.Admin, StringComparison.Ordinal)
+                    ? "/admin/bookings"
+                    : "/");
+        }
+        catch (RecaptchaFailedException)
+        {
+            await ResetRecaptchaAsync();
+            _errorMessage = UserFacingMessages.RecaptchaRequired;
+            Snackbar.Add(_errorMessage, Severity.Error);
+        }
+        catch (InvalidCredentialsException)
+        {
+            await ResetRecaptchaAsync();
+            _errorMessage = UserFacingMessages.InvalidCredentials;
+            Snackbar.Add(_errorMessage, Severity.Error);
+        }
+        catch (Exception ex)
+        {
+            await ErrorReporter.ReportAsync("Login.SignInAsync", ex);
+            await ResetRecaptchaAsync();
+            _errorMessage = UserFacingMessages.UnexpectedError;
+            Snackbar.Add(_errorMessage, Severity.Error);
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    #endregion
+
+    /********************************************************************************************************
+    /* Private methods
+    /********************************************************************************************************/
+    #region Private methods
+
+    /// <summary>
+    /// Resets the rendered reCAPTCHA widget after a failed login attempt.
+    /// </summary>
+    /// <returns>A task representing the asynchronous reset operation.</returns>
+    private async Task ResetRecaptchaAsync()
+    {
+        if (_recaptchaWidgetId < 0)
+        {
+            return;
+        }
+
+        try
+        {
+            await JsRuntime.InvokeVoidAsync("clinicRecaptcha.reset", _recaptchaWidgetId);
+        }
+        catch
+        {
+            // Reset is best-effort after a failed login attempt.
+        }
+    }
+
+    #endregion
+}

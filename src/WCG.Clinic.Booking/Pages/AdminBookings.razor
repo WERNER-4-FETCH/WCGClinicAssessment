@@ -1,0 +1,134 @@
+@*
+//*************************************************************************************************
+//
+//  Notes: Admin portal page listing bookings grouped by clinic area.
+//
+//  Created by:     Werner Daniels
+//  Created date:   2026-12-09
+//
+//  Change Information
+//  ----------------------------------------------------------------------------------------------
+//  Number   Date         Changed By          Change
+//  ----------------------------------------------------------------------------------------------
+//  0001     2026-12-09   Werner Daniels      Created this page. Added this comments section and standardized page layout.
+//*************************************************************************************************
+*@
+
+@* Directives *@
+@page "/admin/bookings"
+@attribute [Authorize(Roles = AppRoles.Admin)]
+@using WCG.Clinic.Booking.Core.Auth
+@inject ClinicBookingApiClient ApiClient
+@inject ClientErrorReporter ErrorReporter
+
+@* Markup *@
+<PageTitle>Admin bookings</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-1">Bookings by area</MudText>
+<MudText Typo="Typo.body1" Class="mb-6 mud-text-secondary">
+    Review appointments grouped by clinic location.
+</MudText>
+
+@if (_isLoading)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-4" />
+}
+else if (!string.IsNullOrWhiteSpace(_errorMessage))
+{
+    <MudAlert Severity="Severity.Error">@_errorMessage</MudAlert>
+}
+else if (_areas.Count == 0)
+{
+    <MudAlert Severity="Severity.Info">No bookings have been made yet.</MudAlert>
+}
+else
+{
+    @foreach (AdminBookingsByArea area in _areas)
+    {
+        <MudText Typo="Typo.h6" Class="mb-2 mt-4">@area.Location</MudText>
+        <MudTable Items="area.Bookings" Dense="true" Hover="true" Class="mb-6" Elevation="1">
+            <HeaderContent>
+                <MudTh>Clinic</MudTh>
+                <MudTh>Patient</MudTh>
+                <MudTh>Date</MudTh>
+                <MudTh>Time</MudTh>
+                <MudTh>Booked (UTC)</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Clinic">@context.ClinicName</MudTd>
+                <MudTd DataLabel="Patient">@context.PatientName</MudTd>
+                <MudTd DataLabel="Date">@context.AppointmentDate.ToString("yyyy-MM-dd")</MudTd>
+                <MudTd DataLabel="Time">@context.StartTime.ToString("HH:mm")</MudTd>
+                <MudTd DataLabel="Booked (UTC)">@context.BookedAtUtc.ToString("yyyy-MM-dd HH:mm")</MudTd>
+            </RowTemplate>
+        </MudTable>
+    }
+}
+
+@code {
+    /********************************************************************************************************
+    /* Private fields
+    /********************************************************************************************************/
+    #region Private fields
+
+    private IReadOnlyList<AdminBookingsByArea> _areas = [];
+    private bool _isLoading = true;
+    private string? _errorMessage;
+
+    #endregion
+
+    /********************************************************************************************************
+    /* Public properties
+    /********************************************************************************************************/
+    #region Public properties
+
+
+
+    #endregion
+
+    /********************************************************************************************************
+    /* Lifecycle methods
+    /********************************************************************************************************/
+    #region Lifecycle methods
+
+    /// <summary>
+    /// Loads all bookings grouped by area when the admin portal page opens.
+    /// </summary>
+    /// <returns>A task representing the asynchronous initialization operation.</returns>
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _areas = await ApiClient.GetBookingsByAreaAsync();
+        }
+        catch (Exception ex)
+        {
+            await ErrorReporter.ReportAsync("AdminBookings.OnInitializedAsync", ex);
+            _errorMessage = UserFacingMessages.UnexpectedError;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    #endregion
+
+    /********************************************************************************************************
+    /* Public methods
+    /********************************************************************************************************/
+    #region Public methods
+
+
+
+    #endregion
+
+    /********************************************************************************************************
+    /* Private methods
+    /********************************************************************************************************/
+    #region Private methods
+
+
+
+    #endregion
+}

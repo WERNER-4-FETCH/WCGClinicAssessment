@@ -1,0 +1,115 @@
+﻿@*
+//*************************************************************************************************
+//
+//  Notes: Main application layout for the clinic booking client.
+//
+//  Created by:     Werner Daniels
+//  Created date:   2026-12-09
+//
+//  Change Information
+//  ----------------------------------------------------------------------------------------------
+//  Number   Date         Changed By          Change
+//  ----------------------------------------------------------------------------------------------
+//  0001     2026-12-09   Werner Daniels      Created this page. Added this comments section and standardized page layout.
+//  0002     2026-12-09   Werner Daniels      Stopped pa-4 on MudMainContent from overriding AppBar top offset.
+//  0003     2026-12-09   Werner Daniels      Added role-based patient/admin navigation links.
+//  0004     2026-12-09   Werner Daniels      Rebranded app bar to WCG Clinic Booking.
+//*************************************************************************************************
+*@
+
+@* Directives *@
+@using WCG.Clinic.Booking.Core.Auth
+@inherits LayoutComponentBase
+@inject JwtAuthenticationStateProvider AuthStateProvider
+@inject NavigationManager Navigation
+
+@* Markup *@
+<MudThemeProvider />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+<MudLayout>
+    <MudAppBar Elevation="1" Color="Color.Primary">
+        <MudText Typo="Typo.h6">WCG Clinic Booking</MudText>
+        <MudSpacer />
+        <AuthorizeView>
+            <Authorized>
+                <AuthorizeView Roles="@AppRoles.Patient" Context="patientAuth">
+                    <MudButton Variant="Variant.Text" Color="Color.Inherit" Href="/" Class="mr-2">
+                        Book
+                    </MudButton>
+                </AuthorizeView>
+                <AuthorizeView Roles="@AppRoles.Admin" Context="adminAuth">
+                    <MudButton Variant="Variant.Text" Color="Color.Inherit" Href="/admin/bookings" Class="mr-2">
+                        Admin bookings
+                    </MudButton>
+                </AuthorizeView>
+                <MudText Class="mr-4">@context.User.Identity?.Name</MudText>
+                <MudButton Variant="Variant.Outlined" Color="Color.Inherit" OnClick="SignOutAsync">
+                    Sign out
+                </MudButton>
+            </Authorized>
+        </AuthorizeView>
+    </MudAppBar>
+    <MudMainContent>
+        <div class="pa-4">
+            @Body
+        </div>
+    </MudMainContent>
+</MudLayout>
+
+@code {
+    /********************************************************************************************************
+    /* Private fields
+    /********************************************************************************************************/
+    #region Private fields
+
+
+
+    #endregion
+
+    /********************************************************************************************************
+    /* Public properties
+    /********************************************************************************************************/
+    #region Public properties
+
+
+
+    #endregion
+
+    /********************************************************************************************************
+    /* Lifecycle methods
+    /********************************************************************************************************/
+    #region Lifecycle methods
+
+
+
+    #endregion
+
+    /********************************************************************************************************
+    /* Public methods
+    /********************************************************************************************************/
+    #region Public methods
+
+    /// <summary>
+    /// Signs out the current user and returns to the login page.
+    /// </summary>
+    /// <returns>A task representing the asynchronous sign-out operation.</returns>
+    private async Task SignOutAsync()
+    {
+        await AuthStateProvider.SignOutAsync();
+        Navigation.NavigateTo("/login");
+    }
+
+    #endregion
+
+    /********************************************************************************************************
+    /* Private methods
+    /********************************************************************************************************/
+    #region Private methods
+
+
+
+    #endregion
+}

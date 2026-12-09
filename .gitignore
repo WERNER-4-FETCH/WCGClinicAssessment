@@ -1,0 +1,60 @@
+## .NET
+bin/
+obj/
+out/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.rsuser
+
+## Visual Studio / VS Code
+.vs/
+.vscode/
+*.swp
+*~
+
+## Build results
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+
+## NLog / local API logs
+**/Logs/
+*.log
+
+## NuGet
+*.nupkg
+**/[Pp]ackages/*
+!**/[Pp]ackages/build/
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+## Test / coverage
+[Tt]est[Rr]esult*/
+[Bb]uild[Ll]og.*
+*.trx
+*.coverage
+*.coveragexml
+coverage*
+
+## OS
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+## Secrets / local overrides (keep templates if added later)
+appsettings.*.local.json
+*.pfx
+*.key
+.env
+.env.*

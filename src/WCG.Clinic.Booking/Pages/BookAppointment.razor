@@ -1,0 +1,325 @@
+@*
+//*************************************************************************************************
+//
+//  Notes: Clinic appointment booking page.
+//
+//  Created by:     Werner Daniels
+//  Created date:   2026-12-09
+//
+//  Change Information
+//  ----------------------------------------------------------------------------------------------
+//  Number   Date         Changed By          Change
+//  ----------------------------------------------------------------------------------------------
+//  0001     2026-12-09   Werner Daniels      Created this page. Added this comments section and standardized page layout.
+//*************************************************************************************************
+*@
+
+@* Directives *@
+@page "/"
+@attribute [Authorize(Roles = AppRoles.Patient)]
+@using WCG.Clinic.Booking.Core.Auth
+@inject ClinicBookingApiClient ApiClient
+@inject ClientErrorReporter ErrorReporter
+@inject ISnackbar Snackbar
+
+@* Markup *@
+<PageTitle>Book appointment</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-1">Book an appointment</MudText>
+<MudText Typo="Typo.body1" Class="mb-6 mud-text-secondary">
+    Select a clinic and date to view available time slots.
+</MudText>
+
+@if (_isLoadingClinics)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-4" />
+}
+else
+{
+    <MudGrid>
+        <MudItem xs="12" md="6">
+            <MudSelect T="Guid?"
+                       Label="Clinic"
+                       Variant="Variant.Outlined"
+                       Value="_selectedClinicId"
+                       ValueChanged="OnClinicChangedAsync"
+                       Class="mb-4">
+                @foreach (var clinic in _clinics)
+                {
+                    <MudSelectItem T="Guid?" Value="clinic.Id">
+                        @clinic.Name (@clinic.Location)
+                    </MudSelectItem>
+                }
+            </MudSelect>
+
+            <MudDatePicker Label="Appointment date"
+                           Variant="Variant.Outlined"
+                           Date="_selectedDate"
+                           DateChanged="OnDateChangedAsync"
+                           MinDate="DateTime.Today"
+                           Class="mb-4" />
+
+            <MudTextField @bind-Value="_patientName"
+                          Label="Patient name"
+                          Variant="Variant.Outlined"
+                          Class="mb-4" />
+        </MudItem>
+
+        <MudItem xs="12" md="6">
+            <MudPaper Class="pa-4" Elevation="1">
+                <MudText Typo="Typo.h6" Class="mb-3">Available time slots</MudText>
+
+                @if (_isLoadingSlots)
+                {
+                    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+                }
+                else if (_selectedClinicId is null || _selectedDate is null)
+                {
+                    <MudText Typo="Typo.body2">Choose a clinic and date to load slots.</MudText>
+                }
+                else if (_availableSlots.Count == 0)
+                {
+                    <MudAlert Severity="Severity.Info">No available slots for the selected day.</MudAlert>
+                }
+                else
+                {
+                    <MudChipSet T="TimeOnly?"
+                                SelectionMode="SelectionMode.SingleSelection"
+                                SelectedValue="_selectedStartTime"
+                                SelectedValueChanged="OnSlotSelected">
+                        @foreach (var slot in _availableSlots)
+                        {
+                            <MudChip T="TimeOnly?"
+                                     Value="slot.StartTime"
+                                     Variant="Variant.Outlined"
+                                     Color="Color.Primary"
+                                     Text="@slot.DisplayText" />
+                        }
+                    </MudChipSet>
+                }
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+
+    <MudButton Class="mt-4"
+               Variant="Variant.Filled"
+               Color="Color.Primary"
+               Disabled="!CanBook || _isBooking"
+               OnClick="BookAsync">
+        @(_isBooking ? "Booking..." : "Confirm booking")
+    </MudButton>
+}
+
+@if (!string.IsNullOrWhiteSpace(_confirmationMessage))
+{
+    <MudAlert Severity="Severity.Success" Class="mt-4" Variant="Variant.Filled">
+        @_confirmationMessage
+    </MudAlert>
+}
+
+@if (!string.IsNullOrWhiteSpace(_errorMessage))
+{
+    <MudAlert Severity="Severity.Error" Class="mt-4">
+        @_errorMessage
+    </MudAlert>
+}
+
+@code {
+    /********************************************************************************************************
+    /* Private fields
+    /********************************************************************************************************/
+    #region Private fields
+
+    private readonly List<ClinicSummary> _clinics = [];
+    private IReadOnlyList<TimeSlot> _availableSlots = [];
+    private Guid? _selectedClinicId;
+    private DateTime? _selectedDate = DateTime.Today;
+    private TimeOnly? _selectedStartTime;
+    private string _patientName = string.Empty;
+    private string? _confirmationMessage;
+    private string? _errorMessage;
+    private bool _isLoadingClinics = true;
+    private bool _isLoadingSlots;
+    private bool _isBooking;
+
+    private bool CanBook =>
+        _selectedClinicId is not null &&
+        _selectedDate is not null &&
+        _selectedStartTime is not null &&
+        !string.IsNullOrWhiteSpace(_patientName);
+
+    #endregion
+
+    /********************************************************************************************************
+    /* Public properties
+    /********************************************************************************************************/
+    #region Public properties
+
+
+
+    #endregion
+
+    /********************************************************************************************************
+    /* Lifecycle methods
+    /********************************************************************************************************/
+    #region Lifecycle methods
+
+    /// <summary>
+    /// Loads the clinics available to the patient when the page initializes.
+    /// </summary>
+    /// <returns>A task representing the asynchronous initialization operation.</returns>
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            IReadOnlyList<ClinicSummary> clinics = await ApiClient.GetClinicsAsync();
+            _clinics.AddRange(clinics);
+        }
+        catch (Exception ex)
+        {
+            await ErrorReporter.ReportAsync("BookAppointment.OnInitializedAsync", ex);
+            _errorMessage = UserFacingMessages.UnexpectedError;
+        }
+        finally
+        {
+            _isLoadingClinics = false;
+        }
+    }
+
+    #endregion
+
+    /********************************************************************************************************
+    /* Public methods
+    /********************************************************************************************************/
+    #region Public methods
+
+    /// <summary>
+    /// Applies a clinic selection and reloads its available time slots.
+    /// </summary>
+    /// <param name="clinicId">The selected clinic identifier.</param>
+    /// <returns>A task representing the asynchronous selection operation.</returns>
+    private async Task OnClinicChangedAsync(Guid? clinicId)
+    {
+        _selectedClinicId = clinicId;
+        _selectedStartTime = null;
+        _confirmationMessage = null;
+        await LoadSlotsAsync();
+    }
+
+    /// <summary>
+    /// Applies a date selection and reloads the available time slots.
+    /// </summary>
+    /// <param name="date">The selected appointment date.</param>
+    /// <returns>A task representing the asynchronous selection operation.</returns>
+    private async Task OnDateChangedAsync(DateTime? date)
+    {
+        _selectedDate = date;
+        _selectedStartTime = null;
+        _confirmationMessage = null;
+        await LoadSlotsAsync();
+    }
+
+    /// <summary>
+    /// Applies the selected appointment start time.
+    /// </summary>
+    /// <param name="startTime">The selected appointment start time.</param>
+    private void OnSlotSelected(TimeOnly? startTime)
+    {
+        _selectedStartTime = startTime;
+        _confirmationMessage = null;
+        _errorMessage = null;
+    }
+
+    /// <summary>
+    /// Submits the selected appointment details and displays the result.
+    /// </summary>
+    /// <returns>A task representing the asynchronous booking operation.</returns>
+    private async Task BookAsync()
+    {
+        if (!CanBook || _selectedClinicId is null || _selectedDate is null || _selectedStartTime is null)
+        {
+            return;
+        }
+
+        _isBooking = true;
+        _errorMessage = null;
+        _confirmationMessage = null;
+
+        try
+        {
+            BookAppointmentRequest request = new BookAppointmentRequest
+            {
+                ClinicId = _selectedClinicId.Value,
+                PatientName = _patientName.Trim(),
+                AppointmentDate = DateOnly.FromDateTime(_selectedDate.Value),
+                StartTime = _selectedStartTime.Value
+            };
+
+            BookAppointmentResult result = await ApiClient.BookAsync(request);
+            if (result.Succeeded)
+            {
+                _confirmationMessage = result.ConfirmationMessage;
+                Snackbar.Add("Appointment booked.", Severity.Success);
+                _selectedStartTime = null;
+                await LoadSlotsAsync();
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? UserFacingMessages.UnexpectedError;
+                Snackbar.Add(_errorMessage, Severity.Error);
+                await LoadSlotsAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            await ErrorReporter.ReportAsync("BookAppointment.BookAsync", ex);
+            _errorMessage = UserFacingMessages.UnexpectedError;
+            Snackbar.Add(_errorMessage, Severity.Error);
+        }
+        finally
+        {
+            _isBooking = false;
+        }
+    }
+
+    #endregion
+
+    /********************************************************************************************************
+    /* Private methods
+    /********************************************************************************************************/
+    #region Private methods
+
+    /// <summary>
+    /// Loads available slots for the currently selected clinic and date.
+    /// </summary>
+    /// <returns>A task representing the asynchronous loading operation.</returns>
+    private async Task LoadSlotsAsync()
+    {
+        _availableSlots = [];
+        _errorMessage = null;
+
+        if (_selectedClinicId is null || _selectedDate is null)
+        {
+            return;
+        }
+
+        _isLoadingSlots = true;
+
+        try
+        {
+            DateOnly appointmentDate = DateOnly.FromDateTime(_selectedDate.Value);
+            _availableSlots = await ApiClient.GetAvailableSlotsAsync(_selectedClinicId.Value, appointmentDate);
+        }
+        catch (Exception ex)
+        {
+            await ErrorReporter.ReportAsync("BookAppointment.LoadSlotsAsync", ex);
+            _errorMessage = UserFacingMessages.UnexpectedError;
+        }
+        finally
+        {
+            _isLoadingSlots = false;
+        }
+    }
+
+    #endregion
+}
