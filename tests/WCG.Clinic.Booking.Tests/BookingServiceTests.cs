@@ -11,6 +11,7 @@
 //  ----------------------------------------------------------------------------------------------
 //  0001     2026-12-09   Werner Daniels      Created this class. Added this comments section and standardized class comments.
 //  0002     2026-12-09   Werner Daniels      Added first-success then same-slot retry rejection test.
+//  0003     2026-12-09   Werner Daniels      Updated clock provider to DateTime for past-slot rules.
 //*************************************************************************************************
 
 using Moq;
@@ -79,7 +80,7 @@ namespace WCG.Clinic.Booking.Tests
                 .Setup(s => s.IsSlotBookedAsync(clinicId, appointmentDate, startTime, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(true);
 
-            BookingService sut = new BookingService(store.Object, () => new DateOnly(2026, 12, 9));
+            BookingService sut = new BookingService(store.Object, () => new DateTime(2026, 12, 9, 8, 0, 0));
 
             BookAppointmentResult result = await sut.BookAsync(new BookAppointmentRequest
             {
@@ -125,7 +126,7 @@ namespace WCG.Clinic.Booking.Tests
                 .Callback(() => slotTaken = true)
                 .Returns(Task.CompletedTask);
 
-            BookingService sut = new BookingService(store.Object, () => new DateOnly(2026, 12, 9));
+            BookingService sut = new BookingService(store.Object, () => new DateTime(2026, 12, 9, 8, 0, 0));
 
             BookAppointmentRequest request = new BookAppointmentRequest
             {

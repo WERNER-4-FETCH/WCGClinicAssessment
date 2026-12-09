@@ -11,6 +11,7 @@
 //  ----------------------------------------------------------------------------------------------
 //  0001     2026-12-09   Werner Daniels      Created this class. Added this comments section and standardized class comments.
 //  0002     2026-12-09   Werner Daniels      Added admin bookings grouped by clinic area/location.
+//  0003     2026-12-09   Werner Daniels      Excluded past same-day slots using machine time.
 //*************************************************************************************************
 
 using WCG.Clinic.Booking.Core.Contracts;
@@ -28,7 +29,7 @@ namespace WCG.Clinic.Booking.Core.Services
         #region Private properties
 
         private readonly IClinicBookingStore _store;
-        private readonly Func<DateOnly> _todayProvider;
+        private readonly Func<DateTime> _nowProvider;
 
         #endregion
 
@@ -47,23 +48,23 @@ namespace WCG.Clinic.Booking.Core.Services
         #region Class constructors
 
         /// <summary>
-        /// Creates a booking service that uses the current local date for validation.
+        /// Creates a booking service that uses the current machine date and time for validation.
         /// </summary>
         /// <param name="store">The clinic booking persistence store.</param>
         public BookingService(IClinicBookingStore store)
-            : this(store, static () => DateOnly.FromDateTime(DateTime.Today))
+            : this(store, static () => DateTime.Now)
         {
         }
 
         /// <summary>
-        /// Creates a booking service with an injectable date provider for deterministic validation.
+        /// Creates a booking service with an injectable clock for deterministic validation.
         /// </summary>
         /// <param name="store">The clinic booking persistence store.</param>
-        /// <param name="todayProvider">The provider that supplies the current date.</param>
-        public BookingService(IClinicBookingStore store, Func<DateOnly> todayProvider)
+        /// <param name="nowProvider">The provider that supplies the current machine date and time.</param>
+        public BookingService(IClinicBookingStore store, Func<DateTime> nowProvider)
         {
             _store = store ?? throw new ArgumentNullException(nameof(store));
-            _todayProvider = todayProvider ?? throw new ArgumentNullException(nameof(todayProvider));
+            _nowProvider = nowProvider ?? throw new ArgumentNullException(nameof(nowProvider));
         }
 
         #endregion
@@ -94,7 +95,7 @@ namespace WCG.Clinic.Booking.Core.Services
         }
 
         /// <summary>
-        /// Returns the unbooked offered time slots for a clinic and date.
+        /// Returns the unbooked offered time slots for a clinic and date, excluding past same-day times.
         /// </summary>
         /// <param name="clinicId">The clinic identifier.</param>
         /// <param name="appointmentDate">The appointment date.</param>
@@ -111,7 +112,9 @@ namespace WCG.Clinic.Booking.Core.Services
                 return Array.Empty<TimeSlot>();
             }
 
-            if (appointmentDate < _todayProvider())
+            DateTime now = _nowProvider();
+            DateOnly today = DateOnly.FromDateTime(now);
+            if (appointmentDate < today)
             {
                 return Array.Empty<TimeSlot>();
             }
@@ -122,7 +125,9 @@ namespace WCG.Clinic.Booking.Core.Services
             HashSet<TimeOnly> bookedLookup = bookedTimes.ToHashSet();
 
             return ClinicDaySchedule.GetOfferedStartTimes()
-                .Where(startTime => !bookedLookup.Contains(startTime))
+                .Where(startTime =>
+                    !bookedLookup.Contains(startTime) &&
+                    !ClinicDaySchedule.IsStartTimeInThePast(appointmentDate, startTime, now))
                 .Select(startTime => new TimeSlot { StartTime = startTime })
                 .ToList();
         }
@@ -152,7 +157,11 @@ namespace WCG.Clinic.Booking.Core.Services
                     "Clinic and patient name are required.");
             }
 
-            if (request.AppointmentDate < _todayProvider())
+            DateTime now = _nowProvider();
+            DateOnly today = DateOnly.FromDateTime(now);
+
+            if (request.AppointmentDate < today ||
+                ClinicDaySchedule.IsStartTimeInThePast(request.AppointmentDate, request.StartTime, now))
             {
                 return BookAppointmentResult.Failure(
                     BookingFailureReason.AppointmentInPast,

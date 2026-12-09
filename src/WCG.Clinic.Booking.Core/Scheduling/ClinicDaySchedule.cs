@@ -10,6 +10,7 @@
 //  Number   Date         Changed By          Change
 //  ----------------------------------------------------------------------------------------------
 //  0001     2026-12-09   Werner Daniels      Created this class. Added this comments section and standardized class comments.
+//  0002     2026-12-09   Werner Daniels      Added past-slot and earliest bookable date helpers.
 //*************************************************************************************************
 
 
@@ -79,6 +80,45 @@ namespace WCG.Clinic.Booking.Core.Scheduling
         public static bool IsOfferedStartTime(TimeOnly startTime)
         {
             return GetOfferedStartTimes().Contains(startTime);
+        }
+
+        /// <summary>
+        /// Determines whether an offered start time is already at or before the current machine time on that date.
+        /// </summary>
+        /// <param name="appointmentDate">The appointment date.</param>
+        /// <param name="startTime">The offered start time.</param>
+        /// <param name="now">The current machine date and time.</param>
+        /// <returns><see langword="true"/> when the slot is in the past; otherwise, <see langword="false"/>.</returns>
+        public static bool IsStartTimeInThePast(DateOnly appointmentDate, TimeOnly startTime, DateTime now)
+        {
+            DateOnly today = DateOnly.FromDateTime(now);
+            if (appointmentDate < today)
+            {
+                return true;
+            }
+
+            if (appointmentDate > today)
+            {
+                return false;
+            }
+
+            return startTime <= TimeOnly.FromDateTime(now);
+        }
+
+        /// <summary>
+        /// Returns the earliest date a patient may select: today when later offered slots remain, otherwise tomorrow.
+        /// </summary>
+        /// <param name="now">The current machine date and time.</param>
+        /// <returns>The earliest bookable appointment date.</returns>
+        public static DateOnly GetEarliestBookableDate(DateTime now)
+        {
+            DateOnly today = DateOnly.FromDateTime(now);
+            TimeOnly currentTime = TimeOnly.FromDateTime(now);
+
+            bool hasRemainingOfferedSlot = GetOfferedStartTimes()
+                .Any(startTime => startTime > currentTime);
+
+            return hasRemainingOfferedSlot ? today : today.AddDays(1);
         }
 
         #endregion

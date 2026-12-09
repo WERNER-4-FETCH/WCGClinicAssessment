@@ -11,6 +11,7 @@
 //  Number   Date         Changed By          Change
 //  ----------------------------------------------------------------------------------------------
 //  0001     2026-12-09   Werner Daniels      Created this page. Added this comments section and standardized page layout.
+//  0002     2026-12-09   Werner Daniels      Default/min date skips today when no later offered slots remain.
 //*************************************************************************************************
 *@
 
@@ -18,6 +19,7 @@
 @page "/"
 @attribute [Authorize(Roles = AppRoles.Patient)]
 @using WCG.Clinic.Booking.Core.Auth
+@using WCG.Clinic.Booking.Core.Scheduling
 @inject ClinicBookingApiClient ApiClient
 @inject ClientErrorReporter ErrorReporter
 @inject ISnackbar Snackbar
@@ -56,7 +58,7 @@ else
                            Variant="Variant.Outlined"
                            Date="_selectedDate"
                            DateChanged="OnDateChangedAsync"
-                           MinDate="DateTime.Today"
+                           MinDate="_minDate"
                            Class="mb-4" />
 
             <MudTextField @bind-Value="_patientName"
@@ -133,7 +135,10 @@ else
     private readonly List<ClinicSummary> _clinics = [];
     private IReadOnlyList<TimeSlot> _availableSlots = [];
     private Guid? _selectedClinicId;
-    private DateTime? _selectedDate = DateTime.Today;
+    private readonly DateTime _minDate = ClinicDaySchedule
+        .GetEarliestBookableDate(DateTime.Now)
+        .ToDateTime(TimeOnly.MinValue);
+    private DateTime? _selectedDate;
     private TimeOnly? _selectedStartTime;
     private string _patientName = string.Empty;
     private string? _confirmationMessage;
@@ -170,6 +175,8 @@ else
     /// <returns>A task representing the asynchronous initialization operation.</returns>
     protected override async Task OnInitializedAsync()
     {
+        _selectedDate = _minDate;
+
         try
         {
             IReadOnlyList<ClinicSummary> clinics = await ApiClient.GetClinicsAsync();

@@ -14,6 +14,8 @@
 //  0002     2026-12-09   Werner Daniels      Added Google reCAPTCHA v2 on the login entry page.
 //  0003     2026-12-09   Werner Daniels      Rebranded login copy and demo accounts to WCG.
 //  0004     2026-12-09   Werner Daniels      Spaced demo credentials on separate lines under sign-in.
+//  0005     2026-12-09   Werner Daniels      Added WCG logo on the login card.
+//  0006     2026-12-09   Werner Daniels      Dark blue logo panel so white logo text remains visible.
 //*************************************************************************************************
 *@
 
@@ -32,6 +34,11 @@
 <PageTitle>Sign in</PageTitle>
 
 <MudPaper Class="pa-6 mx-auto" Style="max-width: 420px;" Elevation="2">
+    <MudStack AlignItems="AlignItems.Center"
+              Class="mb-4 pa-3"
+              Style="background-color: #1a237e; border-radius: 4px;">
+        <img src="images/logo.svg" alt="WCG" style="height: 56px; width: auto;" />
+    </MudStack>
     <MudText Typo="Typo.h5" Class="mb-2">WCG Clinic Booking</MudText>
     <MudText Typo="Typo.body2" Class="mb-4 mud-text-secondary">
         Sign in to book a WCG clinic appointment.
