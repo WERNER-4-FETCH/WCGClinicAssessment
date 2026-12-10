@@ -36,7 +36,7 @@ namespace WCG.Clinic.Booking.Api.Controllers
 
         private const string PatientEmail = "patient@wcg.demo";
         private const string PatientPassword = "Booking123!";
-        private const string PatientDisplayName = "Demo Patient";
+        private const string PatientDisplayName = "Patient";
 
         private const string AdminEmail = "admin@wcg.demo";
         private const string AdminPassword = "Admin123!";

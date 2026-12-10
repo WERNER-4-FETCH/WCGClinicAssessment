@@ -17,8 +17,11 @@ window.clinicRecaptcha = {
     });
   },
   render: function (elementId, siteKey) {
+    // Compact is Google's supported narrow-screen size (~164px). Normal stays on desktop.
+    var size = window.matchMedia("(max-width: 600px)").matches ? "compact" : "normal";
     return grecaptcha.render(elementId, {
-      sitekey: siteKey
+      sitekey: siteKey,
+      size: size
     });
   },
   getResponse: function (widgetId) {

@@ -2,15 +2,17 @@ html, body {
     font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
 }
 
-/* Phone only. Desktop keeps stock pa-6 / max-width: 420px login card. */
-@media (max-width: 420px) {
+/* Desktop: 420px centered card. Phone: same centering, slightly tighter padding. */
+.login-paper {
+    max-width: 420px;
+    width: 100%;
+    padding: 1.5rem;
+    box-sizing: border-box;
+}
+
+@media (max-width: 600px) {
     .login-paper {
-        margin-left: -1rem;
-        margin-right: -1rem;
-        width: calc(100% + 2rem);
-        max-width: none;
-        padding-left: 8px !important;
-        padding-right: 8px !important;
+        padding: 1rem;
     }
 }
 
